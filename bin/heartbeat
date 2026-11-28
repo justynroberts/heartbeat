@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# heartbeat - send and inspect heartbeats for the Runbook Automation heartbeat monitor.
+# Needs only bash and curl.
+set -euo pipefail
+
+VERSION=0.1.0
+CONFIG="${HEARTBEAT_CONFIG:-$HOME/.config/heartbeat/config}"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  heartbeat ping <name>               Send one heartbeat
+  heartbeat exec <name> -- <command>  Run a command; send a heartbeat only if it succeeds
+  heartbeat status <name>             Show whether pings arrived inside the window (exit 1 if not)
+  heartbeat check <name>              Run the Heartbeat Check job for this heartbeat now
+  heartbeat version
+
+<name> is the heartbeat name, for example prod-eu-prometheus or nightly-backup.
+
+ping and exec need the webhook for <name>, from either:
+  HEARTBEAT_WEBHOOK_URL (and HEARTBEAT_WEBHOOK_SECRET if the webhook has an
+  authorization string), or a line in the config file:
+      <name> <webhook-url> [authorization-string]
+  Config file: $HEARTBEAT_CONFIG, default ~/.config/heartbeat/config
+
+status and check need API access:
+  RD_URL      Runbook Automation base URL, no trailing slash
+  RD_TOKEN    API token
+  RD_PROJECT  Project holding the heartbeat jobs
+  HEARTBEAT_WINDOW       optional, default 4n (n = minutes)
+  HEARTBEAT_API_VERSION  optional, default 46
+EOF
+}
+
+die() { echo "heartbeat: $*" >&2; exit 2; }
+
+valid_name() {
+  [[ "${1:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || die "invalid heartbeat name: '${1:-}'"
+}
+
+# Sets URL and SECRET for a heartbeat name.
+lookup_webhook() {
+  URL="${HEARTBEAT_WEBHOOK_URL:-}"
+  SECRET="${HEARTBEAT_WEBHOOK_SECRET:-}"
+  if [[ -z "$URL" && -r "$CONFIG" ]]; then
+    local n u s
+    while read -r n u s; do
+      [[ "$n" == "$1" ]] && { URL="$u"; SECRET="${s:-}"; break; }
+    done < <(grep -v '^[[:space:]]*\(#\|$\)' "$CONFIG")
+  fi
+  [[ -n "$URL" ]] || die "no webhook for '$1'. Set HEARTBEAT_WEBHOOK_URL or add it to $CONFIG"
+}
+
+cmd_ping() {
+  valid_name "${1:-}"
+  lookup_webhook "$1"
+  local args=(-sS -w '\n%{http_code}' --max-time 15 --retry 2
+              -X POST -H 'Content-Type: application/json')
+  # The webhook expects the authorization string as the whole header value, with no "Bearer" prefix.
+  [[ -n "$SECRET" ]] && args+=(-H "Authorization: $SECRET")
+  local out code body
+  out=$(curl "${args[@]}" -d "{\"heartbeat\":\"$1\",\"source\":\"heartbeat-cli\"}" "$URL") || die "ping failed: could not reach the webhook"
+  code="${out##*$'\n'}"; body="${out%$'\n'*}"
+  if [[ "$code" == 200 ]]; then
+    echo "ping sent: $1"
+  elif [[ "$body" == *"Limit of running executions"* ]]; then
+    # A ping sent a moment ago is still being recorded. That one counts, so this is not a failure.
+    echo "ping already in flight: $1"
+  else
+    die "ping failed: webhook returned HTTP $code ${body:0:200}"
+  fi
+}
+
+need_api() {
+  : "${RD_URL:?heartbeat: set RD_URL}" "${RD_TOKEN:?heartbeat: set RD_TOKEN}" "${RD_PROJECT:?heartbeat: set RD_PROJECT}"
+  API="$RD_URL/api/${HEARTBEAT_API_VERSION:-46}"
+}
+
+# Responses are squeezed onto one line with no spaces so the sed/grep matching below does not
+# depend on how the server formats its JSON.
+api() { curl -sS --max-time 30 -H "X-Rundeck-Auth-Token: $RD_TOKEN" -H 'Accept: application/json' "$@" | tr -d ' \n\t'; }
+
+cmd_status() {
+  valid_name "${1:-}"; need_api
+  local window="${HEARTBEAT_WINDOW:-4n}" base body total last
+  base="$API/project/$RD_PROJECT/executions?jobExactFilter=heartbeat-ping-$1&statusFilter=succeeded&max=1"
+  body=$(api "$base&recentFilter=$window") || die "could not reach $RD_URL"
+  total=$(sed -n 's/.*"total":\([0-9][0-9]*\).*/\1/p' <<<"$body" | head -1)
+  [[ -n "$total" ]] || die "unexpected API response: ${body:0:200}"
+  last=$(api "$base" | sed -n 's/.*"date-ended":{[^}]*"date":"\([^"]*\)".*/\1/p')
+  if (( total > 0 )); then
+    echo "$1: healthy ($total ping(s) inside $window, last ${last:-unknown})"
+  else
+    echo "$1: MISSED (no ping inside $window, last ${last:-never})"
+    return 1
+  fi
+}
+
+cmd_check() {
+  valid_name "${1:-}"; need_api
+  local jobs id body
+  jobs=$(api "$API/project/$RD_PROJECT/jobs?jobExactFilter=Heartbeat%20Check") || die "could not reach $RD_URL"
+  id=$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' <<<"$jobs")
+  [[ -n "$id" ]] || die "job 'Heartbeat Check' not found in project $RD_PROJECT"
+  body=$(api -X POST -H 'Content-Type: application/json' -d "{\"options\":{\"heartbeat\":\"$1\"}}" "$API/job/$id/run")
+  local link
+  link=$(grep -o '"permalink":"[^"]*/execution/[^"]*"' <<<"$body" | head -1 | cut -d'"' -f4)
+  [[ -n "$link" ]] || die "could not start the check: ${body:0:200}"
+  echo "check started for $1: $link"
+}
+
+cmd_exec() {
+  local name="${1:-}"; valid_name "$name"; shift
+  [[ "${1:-}" == "--" ]] && shift
+  (( $# > 0 )) || die "exec needs a command after --"
+  local rc=0
+  "$@" || rc=$?
+  if (( rc == 0 )); then
+    ( cmd_ping "$name" ) || echo "heartbeat: command succeeded but the ping failed" >&2
+  else
+    echo "heartbeat: command exited $rc, no ping sent for $name" >&2
+  fi
+  return "$rc"
+}
+
+case "${1:-}" in
+  ping)   shift; cmd_ping "$@" ;;
+  exec)   shift; cmd_exec "$@" ;;
+  status) shift; cmd_status "$@" ;;
+  check)  shift; cmd_check "$@" ;;
+  version|--version|-V) echo "heartbeat $VERSION" ;;
+  -h|--help|help|"") usage ;;
+  *) usage >&2; exit 2 ;;
+esac

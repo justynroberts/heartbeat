@@ -1,0 +1,24 @@
+# Alertmanager: send the always-firing Watchdog alert to a heartbeat webhook once a minute.
+# Merge the route and receiver into your existing configuration.
+
+route:
+  receiver: default
+  routes:
+    - receiver: pd-heartbeat
+      matchers:
+        - alertname = "Watchdog"
+      # Alertmanager only re-sends on group_interval ticks, so keep these two equal.
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 1m
+
+receivers:
+  - name: default
+
+  - name: pd-heartbeat
+    webhook_configs:
+      # The webhook URL printed by scripts/install.sh for this environment.
+      # The token in the URL is the credential. Do not add an authorization block:
+      # Alertmanager sends "Bearer <value>", which the webhook rejects.
+      - url: https://your-instance.runbook.pagerduty.cloud/api/46/webhook/REPLACE-WITH-TOKEN#heartbeat-prod-eu-prometheus
+        send_resolved: false

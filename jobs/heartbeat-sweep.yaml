@@ -1,0 +1,71 @@
+- defaultTab: output
+  description: |-
+    **Runs Heartbeat Check for every Prometheus environment, every minute. One job reference step per environment.**
+
+    ## What it does
+    - Scheduled every minute
+    - Calls Heartbeat Check once per environment, passing the environment name
+    - A failure for one environment does not stop the others (keepgoing)
+
+    ## Requirements
+    - Heartbeat Check imported in the same project
+    - A heartbeat-ping-<env> job and webhook per environment
+
+    ## Options
+    - None
+
+    ## Notes
+    - To add an environment: duplicate a Heartbeat Ping job and webhook, add the Alertmanager route, then copy one step below and change the -heartbeat value
+    - To remove one: delete its step, then its ping job
+    - Cost: each minute runs 1 sweep + N checks + N pings, so 10 environments is about 30k executions a day. Run the schedule every 2 minutes, or raise the Alertmanager repeat interval, if that matters
+    - Overlapping runs are blocked so a slow API cannot stack up checks
+  executionEnabled: true
+  group: Monitoring/Heartbeats
+  loglevel: INFO
+  multipleExecutions: false
+  name: 'Heartbeat Sweep'
+  nodeFilterEditable: false
+  options: []
+  schedule:
+    month: '*'
+    time:
+      hour: '*'
+      minute: '*'
+      seconds: '0'
+    weekday:
+      day: '*'
+    year: '*'
+  scheduleEnabled: true
+  sequence:
+    commands:
+      - description: 'Check prod-eu-prometheus'
+        jobref:
+          args: '-heartbeat prod-eu-prometheus'
+          failOnDisable: true
+          group: 'Monitoring/Heartbeats'
+          ignoreNotifications: true
+          importOptions: false
+          name: 'Heartbeat Check'
+          nodeStep: 'false'
+      - description: 'Check prod-us-prometheus'
+        jobref:
+          args: '-heartbeat prod-us-prometheus'
+          failOnDisable: true
+          group: 'Monitoring/Heartbeats'
+          ignoreNotifications: true
+          importOptions: false
+          name: 'Heartbeat Check'
+          nodeStep: 'false'
+      - description: 'Check staging-prometheus'
+        jobref:
+          args: '-heartbeat staging-prometheus'
+          failOnDisable: true
+          group: 'Monitoring/Heartbeats'
+          ignoreNotifications: true
+          importOptions: false
+          name: 'Heartbeat Check'
+          nodeStep: 'false'
+    keepgoing: true
+    strategy: sequential
+  tags: monitoring,heartbeat,prometheus
+  timeout: 5m

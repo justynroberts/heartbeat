@@ -1,0 +1,234 @@
+- defaultTab: output
+  description: |-
+    **Checks one Prometheus heartbeat using only HTTP calls. Triggers a PagerDuty alert when pings stop and resolves it when they resume. No runner, no scripts, no local state.**
+
+    ## What it does
+    - Asks the executions API whether `heartbeat-ping-<heartbeat>` has succeeded within the recent window
+    - Asks the PagerDuty REST API whether an open incident with key `heartbeat-<heartbeat>` already exists (open means triggered or acknowledged)
+    - No recent pings and no open incident: sends an Events API `trigger`
+    - Recent pings and an open incident: sends an Events API `resolve`
+    - Anything else: does nothing. Healthy runs make two reads and send no events
+
+    ## Why this shape
+    - Ping history is the heartbeat state and PagerDuty is the alert state, so there is nothing to store and nothing to keep in sync
+    - REST reads do not consume events. A normal outage costs two events: one trigger, one resolve
+    - An acknowledged incident stays open, so it is not re-paged. A manually resolved incident while pings are still missing is re-triggered on the next run
+
+    ## Requirements
+    - Heartbeat Ping job `heartbeat-ping-<heartbeat>` exists in this project
+    - Key Storage entries for: Runbook Automation API token, PagerDuty REST API key (read access is enough), Events API v2 routing key
+    - Edit the CHANGE-ME base URL default before first use
+
+    ## Options
+    - heartbeat: environment name, matches the ping job suffix
+    - recent_filter: how far back a ping counts, in the executions API relative format. Set it to at least the Alertmanager repeat interval plus a grace of two intervals
+    - severity: severity on the trigger event
+    - URLs and keys: defaults from Key Storage; change for EU regions
+
+    ## Notes
+    - Normally called by Heartbeat Sweep, one run per environment per minute. It can also be run by hand for a single environment
+    - Each run logs the two captured counts at INFO, as recent_total and open_total. The conditions read them as data.recent_total and data.open_total
+    - Keep the log level at INFO. DEBUG output can include secure option values
+  executionEnabled: true
+  group: Monitoring/Heartbeats
+  loglevel: INFO
+  name: 'Heartbeat Check'
+  nodeFilterEditable: false
+  options:
+    - name: heartbeat
+      label: 'Heartbeat Name'
+      description: |-
+        Environment to check, for example prod-eu-prometheus. Must match a ping job named heartbeat-ping-<name>
+        and becomes part of the PagerDuty dedup key heartbeat-<name>. Restricted to letters, digits, dot, dash
+        and underscore because it is interpolated into URLs and JSON.
+      required: true
+      regex: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+    - name: recent_filter
+      label: 'Recent Window'
+      description: |-
+        How far back a successful ping counts, in the executions API recentFilter format: a number plus a unit
+        letter. n is minutes. m is months, so 4m would never alert.
+        Default 4n suits Alertmanager repeating every 1 minute with about 3 minutes of grace. Make it at least
+        the repeat interval plus two intervals, or a single late ping looks like an outage.
+      required: true
+      value: 4n
+    - name: severity
+      label: 'Alert Severity'
+      description: |-
+        Severity set on the PagerDuty trigger event. critical pages immediately on most services; use warning
+        for non-production environments.
+      required: true
+      enforced: true
+      value: critical
+      values: [critical, error, warning, info]
+      valuesListDelimiter: ','
+    - name: rba_base_url
+      label: 'Runbook Automation Base URL'
+      description: |-
+        Base URL of this Runbook Automation instance, with no trailing slash. Used to query the executions API
+        for the ping job. Edit the default once, before the first run.
+      required: true
+      value: 'https://CHANGE-ME.runbook.pagerduty.cloud'
+    - name: rba_api_version
+      label: 'Runbook Automation API Version'
+      description: |-
+        API version segment used in the executions API path. Use a version your instance supports.
+      required: true
+      value: '46'
+    - name: pd_api_url
+      label: 'PagerDuty REST API URL'
+      description: |-
+        US (default): https://api.pagerduty.com   EU service region: https://api.eu.pagerduty.com
+      required: true
+      value: 'https://api.pagerduty.com'
+    - name: events_url
+      label: 'PagerDuty Events API URL'
+      description: |-
+        US (default): https://events.pagerduty.com/v2/enqueue
+        EU service region: https://events.eu.pagerduty.com/v2/enqueue
+      required: true
+      value: 'https://events.pagerduty.com/v2/enqueue'
+    - name: rba_token
+      label: 'Runbook Automation API Token'
+      description: |-
+        API token allowed to read executions in this project. Loaded from Key Storage; never typed, and not written to the log at INFO level.
+      required: true
+      secure: true
+      valueExposed: true
+      storagePath: 'keys/project/heartbeat/rba-api-token'
+    - name: pd_api_key
+      label: 'PagerDuty REST API Key'
+      description: |-
+        PagerDuty REST API key used only to list incidents (read-only is enough). Loaded from Key Storage.
+      required: true
+      secure: true
+      valueExposed: true
+      storagePath: 'keys/project/heartbeat/pd-api-key'
+    - name: routing_key
+      label: 'PagerDuty Routing Key'
+      description: |-
+        Events API v2 integration key of the PagerDuty service that receives heartbeat alerts. Loaded from
+        Key Storage. All heartbeats checked by this job alert into the same service.
+      required: true
+      secure: true
+      valueExposed: true
+      storagePath: 'keys/project/heartbeat/pd-routing-key'
+  scheduleEnabled: true
+  sequence:
+    commands:
+      # ==========================================================
+      # 1. Recent successful pings for this environment
+      # ==========================================================
+      - configuration:
+          authentication: None
+          checkResponseCode: 'true'
+          headers: '{"Accept":"application/json","X-Rundeck-Auth-Token":"${option.rba_token}"}'
+          method: GET
+          printResponse: 'true'
+          printResponseToFile: 'false'
+          proxySettings: 'false'
+          remoteUrl: '${option.rba_base_url}/api/${option.rba_api_version}/project/${job.project}/executions?jobExactFilter=heartbeat-ping-${option.heartbeat}&statusFilter=succeeded&recentFilter=${option.recent_filter}&max=1'
+          sslVerify: 'true'
+          timeout: '30000'
+          validResponseCodes: '200'
+        description: 'Count successful pings inside the recent window'
+        nodeStep: false
+        plugins:
+          LogFilter:
+            - type: json-mapper
+              config:
+                extraQuotes: 'false'
+                filter: '{recent_total: .paging.total}'
+                logData: 'true'
+                prefix: recent
+        type: edu.ohio.ais.rundeck.HttpWorkflowStepPlugin
+      # ==========================================================
+      # 2. Is there already an open incident for this heartbeat?
+      # ==========================================================
+      - configuration:
+          authentication: None
+          checkResponseCode: 'true'
+          headers: '{"Accept":"application/vnd.pagerduty+json;version=2","Authorization":"Token token=${option.pd_api_key}"}'
+          method: GET
+          printResponse: 'true'
+          printResponseToFile: 'false'
+          proxySettings: 'false'
+          remoteUrl: '${option.pd_api_url}/incidents?incident_key=heartbeat-${option.heartbeat}&statuses%5B%5D=triggered&statuses%5B%5D=acknowledged&limit=1&total=true'
+          sslVerify: 'true'
+          timeout: '30000'
+          validResponseCodes: '200'
+        description: 'Count open PagerDuty incidents for this heartbeat'
+        nodeStep: false
+        plugins:
+          LogFilter:
+            - type: json-mapper
+              config:
+                extraQuotes: 'false'
+                filter: '{open_total: .total}'
+                logData: 'true'
+                prefix: open
+        type: edu.ohio.ais.rundeck.HttpWorkflowStepPlugin
+      # ==========================================================
+      # 3. Pings stopped and nothing open: trigger
+      # ==========================================================
+      - conditionGroups:
+          - - key: ${data.recent_total}
+              operator: ==
+              value: '0'
+            - key: ${data.open_total}
+              operator: ==
+              value: '0'
+        description: 'No recent pings and no open incident: trigger'
+        nodeStep: false
+        subSteps:
+          - configuration:
+              authentication: None
+              body: '{"routing_key":"${option.routing_key}","event_action":"trigger","dedup_key":"heartbeat-${option.heartbeat}","payload":{"summary":"Heartbeat missed: ${option.heartbeat} (no ping inside the last ${option.recent_filter})","source":"${option.heartbeat}","severity":"${option.severity}","component":"prometheus-heartbeat","group":"monitoring-pipeline"}}'
+              checkResponseCode: 'true'
+              headers: '{"Content-Type":"application/json"}'
+              method: POST
+              printResponse: 'true'
+              printResponseToFile: 'false'
+              proxySettings: 'false'
+              remoteUrl: '${option.events_url}'
+              sslVerify: 'true'
+              timeout: '30000'
+              validResponseCodes: '202'
+            description: 'Send trigger event'
+            nodeStep: false
+            type: edu.ohio.ais.rundeck.HttpWorkflowStepPlugin
+        type: conditional
+      # ==========================================================
+      # 4. Pings are back and an incident is open: resolve
+      # ==========================================================
+      - conditionGroups:
+          - - key: ${data.recent_total}
+              operator: '!='
+              value: '0'
+            - key: ${data.open_total}
+              operator: '!='
+              value: '0'
+        description: 'Pings resumed and an incident is open: resolve'
+        nodeStep: false
+        subSteps:
+          - configuration:
+              authentication: None
+              body: '{"routing_key":"${option.routing_key}","event_action":"resolve","dedup_key":"heartbeat-${option.heartbeat}"}'
+              checkResponseCode: 'true'
+              headers: '{"Content-Type":"application/json"}'
+              method: POST
+              printResponse: 'true'
+              printResponseToFile: 'false'
+              proxySettings: 'false'
+              remoteUrl: '${option.events_url}'
+              sslVerify: 'true'
+              timeout: '30000'
+              validResponseCodes: '202'
+            description: 'Send resolve event'
+            nodeStep: false
+            type: edu.ohio.ais.rundeck.HttpWorkflowStepPlugin
+        type: conditional
+    keepgoing: false
+    strategy: sequential
+  tags: monitoring,heartbeat,prometheus,pagerduty
+  timeout: 2m

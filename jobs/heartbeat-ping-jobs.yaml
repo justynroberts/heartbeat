@@ -1,0 +1,119 @@
+- defaultTab: output
+  description: |-
+    **Heartbeat for prod-eu-prometheus. Each successful execution of this job is one ping from Alertmanager.**
+
+    ## What it does
+    - Does nothing on purpose: a single data step that runs on the server, with no runner, no script and no PagerDuty call
+    - The execution history IS the heartbeat. The Heartbeat Check job asks the executions API whether this job has succeeded recently
+
+    ## Requirements
+    - A webhook (Run Job handler) pointing at this job, called by the Alertmanager Watchdog route for prod-eu-prometheus
+    - The job name must stay exactly `heartbeat-ping-prod-eu-prometheus`. Heartbeat Check finds it by exact name
+
+    ## Options
+    - None
+
+    ## Notes
+    - One copy of this job per environment, because the executions API cannot filter by option value. To add an environment, duplicate this job, rename it `heartbeat-ping-<env>`, and add a webhook plus a Sweep step for it
+    - Set an execution cleaner on the Monitoring/Heartbeats/Ping group. Expect one execution per repeat_interval
+  executionEnabled: true
+  group: Monitoring/Heartbeats/Ping
+  loglevel: INFO
+  name: 'heartbeat-ping-prod-eu-prometheus'
+  nodeFilterEditable: false
+  options: []
+  scheduleEnabled: true
+  sequence:
+    commands:
+      - configuration:
+          data: |-
+            heartbeat=prod-eu-prometheus
+            status=ping
+          format: properties
+        description: 'Record ping (no-op; the execution itself is the heartbeat)'
+        nodeStep: false
+        type: stub-data-step
+    keepgoing: false
+    strategy: sequential
+  tags: monitoring,heartbeat,prometheus
+  timeout: 30s
+
+- defaultTab: output
+  description: |-
+    **Heartbeat for prod-us-prometheus. Each successful execution of this job is one ping from Alertmanager.**
+
+    ## What it does
+    - Does nothing on purpose: a single data step that runs on the server, with no runner, no script and no PagerDuty call
+    - The execution history IS the heartbeat. The Heartbeat Check job asks the executions API whether this job has succeeded recently
+
+    ## Requirements
+    - A webhook (Run Job handler) pointing at this job, called by the Alertmanager Watchdog route for prod-us-prometheus
+    - The job name must stay exactly `heartbeat-ping-prod-us-prometheus`. Heartbeat Check finds it by exact name
+
+    ## Options
+    - None
+
+    ## Notes
+    - One copy of this job per environment, because the executions API cannot filter by option value. To add an environment, duplicate this job, rename it `heartbeat-ping-<env>`, and add a webhook plus a Sweep step for it
+    - Set an execution cleaner on the Monitoring/Heartbeats/Ping group. Expect one execution per repeat_interval
+  executionEnabled: true
+  group: Monitoring/Heartbeats/Ping
+  loglevel: INFO
+  name: 'heartbeat-ping-prod-us-prometheus'
+  nodeFilterEditable: false
+  options: []
+  scheduleEnabled: true
+  sequence:
+    commands:
+      - configuration:
+          data: |-
+            heartbeat=prod-us-prometheus
+            status=ping
+          format: properties
+        description: 'Record ping (no-op; the execution itself is the heartbeat)'
+        nodeStep: false
+        type: stub-data-step
+    keepgoing: false
+    strategy: sequential
+  tags: monitoring,heartbeat,prometheus
+  timeout: 30s
+
+- defaultTab: output
+  description: |-
+    **Heartbeat for staging-prometheus. Each successful execution of this job is one ping from Alertmanager.**
+
+    ## What it does
+    - Does nothing on purpose: a single data step that runs on the server, with no runner, no script and no PagerDuty call
+    - The execution history IS the heartbeat. The Heartbeat Check job asks the executions API whether this job has succeeded recently
+
+    ## Requirements
+    - A webhook (Run Job handler) pointing at this job, called by the Alertmanager Watchdog route for staging-prometheus
+    - The job name must stay exactly `heartbeat-ping-staging-prometheus`. Heartbeat Check finds it by exact name
+
+    ## Options
+    - None
+
+    ## Notes
+    - One copy of this job per environment, because the executions API cannot filter by option value. To add an environment, duplicate this job, rename it `heartbeat-ping-<env>`, and add a webhook plus a Sweep step for it
+    - Set an execution cleaner on the Monitoring/Heartbeats/Ping group. Expect one execution per repeat_interval
+  executionEnabled: true
+  group: Monitoring/Heartbeats/Ping
+  loglevel: INFO
+  name: 'heartbeat-ping-staging-prometheus'
+  nodeFilterEditable: false
+  options: []
+  scheduleEnabled: true
+  sequence:
+    commands:
+      - configuration:
+          data: |-
+            heartbeat=staging-prometheus
+            status=ping
+          format: properties
+        description: 'Record ping (no-op; the execution itself is the heartbeat)'
+        nodeStep: false
+        type: stub-data-step
+    keepgoing: false
+    strategy: sequential
+  tags: monitoring,heartbeat,prometheus
+  timeout: 30s
