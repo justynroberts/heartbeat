@@ -33,6 +33,8 @@ every minute: Heartbeat Sweep ─> Heartbeat Check, once per heartbeat
 | Some | Open or acknowledged | Resolve |
 | Some | None | Nothing, healthy |
 
+Flow charts of both paths are in [The jobs](docs/jobs.md).
+
 There is no state to store or keep in sync. The ping job's execution history is the heartbeat state, and PagerDuty is the alert state.
 
 ## Quick start
@@ -78,6 +80,7 @@ Details are in [docs/cli.md](docs/cli.md).
 
 | Page | For |
 | --- | --- |
+| [The jobs](docs/jobs.md) | Flow charts of how the jobs connect and what the check decides |
 | [Setup](docs/setup.md) | Installing, the Alertmanager route, manual import, choosing the window |
 | [CLI](docs/cli.md) | Sending heartbeats from cron jobs and scripts |
 | [Operations](docs/operations.md) | Adding and removing heartbeats, volume, credentials, troubleshooting |
