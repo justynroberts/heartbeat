@@ -1,6 +1,8 @@
 # The heartbeat CLI
 
-`bin/heartbeat` sends heartbeats from anything that can run a shell command, and lets you check on them. It needs bash and curl.
+Use this when the thing you want to watch is not Prometheus: a backup, a cron job, a data sync, a container. One short command sends a heartbeat, and another tells you whether heartbeats are arriving.
+
+`bin/heartbeat` is a single file that needs only bash and curl.
 
 Copy it somewhere on your `PATH`:
 

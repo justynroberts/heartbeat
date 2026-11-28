@@ -1,5 +1,7 @@
 # Verification
 
+What has been proven to work, on what, and what has not been tried yet, so you can judge how much testing to do yourself.
+
 End-to-end test run on 28 November 2026.
 
 ## Environment

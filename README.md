@@ -1,103 +1,121 @@
-# Heartbeat monitoring with Runbook Automation and PagerDuty
+# Heartbeat monitoring for PagerDuty
 
-A dead man's switch for anything that can call a URL on a timer. Something pings every minute or so. If the pings stop, PagerDuty opens an incident. When they come back, the incident resolves itself.
+**Get paged when something that should be running goes quiet.**
 
-It is built from three Runbook Automation jobs and nothing else: no runner, no new service to host, no scripts, no database. If you are moving off Opsgenie heartbeats, this covers the same need.
+Most monitoring tells you when something is wrong. A heartbeat tells you when something has stopped telling you anything at all: the nightly backup that never started, the Prometheus server that died and took its own alerts with it, the queue worker that hung without an error.
 
-## What you get
+Each thing you care about sends a small "I'm alive" signal on a timer. If the signals stop, PagerDuty opens an incident. When they start again, the incident closes itself.
 
-- **An alert when a heartbeat goes quiet.** One PagerDuty incident per heartbeat, however long the outage lasts.
-- **Automatic resolve** within a minute of the pings returning.
-- **No noise while healthy.** A healthy check reads two APIs and sends no events. A full outage costs two events: one trigger, one resolve.
-- **No re-paging.** An acknowledged incident stays acknowledged. If someone resolves it by hand while pings are still missing, it re-opens on the next check.
-- **Coverage of the whole path.** For Prometheus, the ping only arrives if Prometheus, Alertmanager and the network between them and Runbook Automation all work, so a missed heartbeat catches the monitoring pipeline itself dying.
+It runs entirely inside PagerDuty Runbook Automation. There is nothing new to host, and no runner or agent to install.
 
-## How it works
-
-```
-pinger (Alertmanager Watchdog, cron job, CLI)
-   └─> webhook ─> job heartbeat-ping-<name>        does nothing; each run is one ping
-
-every minute: Heartbeat Sweep ─> Heartbeat Check, once per heartbeat
-   1. count successful pings in the last few minutes     (Runbook Automation API)
-   2. count open incidents with key heartbeat-<name>     (PagerDuty REST API)
-   3. no pings and nothing open   -> send trigger        (PagerDuty Events API)
-   4. pings and an incident open  -> send resolve
-      anything else               -> do nothing
+```mermaid
+flowchart LR
+    A[Your system<br/>sends a heartbeat<br/>every minute] --> B{Heartbeats<br/>still arriving?}
+    B -->|Yes| C([Nothing happens])
+    B -->|Stopped| D[PagerDuty incident<br/>opens]
+    D --> E{Heartbeats<br/>back?}
+    E -->|Yes| F([Incident resolves<br/>itself])
 ```
 
-| Recent pings | Open incident | Action |
-| --- | --- | --- |
-| None | None | Trigger, dedup key `heartbeat-<name>` |
-| None | Open or acknowledged | Nothing, already alerting |
-| Some | Open or acknowledged | Resolve |
-| Some | None | Nothing, healthy |
+## Is this for you?
 
-Flow charts of both paths are in [The jobs](docs/jobs.md).
+It is a good fit if you:
 
-There is no state to store or keep in sync. The ping job's execution history is the heartbeat state, and PagerDuty is the alert state.
+- run Prometheus and want to know when the monitoring pipeline itself goes down
+- have scheduled jobs (backups, exports, syncs) where "it didn't run" is the failure you fear
+- are moving from Opsgenie and need a replacement for Opsgenie heartbeats
+- already use PagerDuty and Runbook Automation and would rather not add another tool
 
-## Quick start
+## What your team will experience
 
-You need a Runbook Automation project, an API token for it, a PagerDuty REST API key (read-only is enough) and the Events API v2 integration key of the service that should receive the alerts.
+| When | What happens |
+| --- | --- |
+| Everything is healthy | Nothing. No incidents, no events, no noise |
+| A heartbeat goes quiet | One incident, titled `Heartbeat missed: <name>`, about five minutes after the last signal |
+| Someone acknowledges it | It stays acknowledged. Nobody is paged again for the same outage |
+| The heartbeat returns | The incident resolves within a minute, with no action needed |
+| It is still down after someone resolved it by hand | It re-opens, so a real outage cannot be dismissed by accident |
+
+An outage of any length produces one incident and costs two PagerDuty events: one to open it, one to close it.
+
+## Get started
+
+You will need about 15 minutes, a Runbook Automation project, and a PagerDuty service for the alerts to land on.
+
+**1. Install.** Give the installer the names of the things you want to watch:
 
 ```bash
 export RD_URL=https://your-instance.runbook.pagerduty.cloud
-export RD_TOKEN=...            # can import jobs, create webhooks, write Key Storage
+export RD_TOKEN=...            # Runbook Automation API token
 export RD_PROJECT=monitoring
 
-export HEARTBEAT_RBA_TOKEN=... # read-only token the check uses to read executions
-export PD_API_KEY=...
-export PD_ROUTING_KEY=...
+export HEARTBEAT_RBA_TOKEN=... # a read-only token for day-to-day checks
+export PD_API_KEY=...          # PagerDuty API key, read-only is enough
+export PD_ROUTING_KEY=...      # integration key of the service to alert
 
-scripts/install.sh prod-eu-prometheus prod-us-prometheus staging-prometheus
+scripts/install.sh prod-eu-prometheus nightly-backup
 ```
 
-The installer stores the three keys, imports the jobs, creates one webhook per heartbeat and prints each webhook URL. The sweep is installed switched off, so nothing alerts until you have pings flowing and turn it on.
+It prints one web address (a webhook URL) for each name.
 
-Then:
+**2. Send heartbeats to those addresses.**
 
-1. Point each pinger at its webhook URL. See [Setup](docs/setup.md) for the Alertmanager route, or use the [CLI](docs/cli.md) for cron jobs and scripts.
-2. Confirm pings are arriving: `bin/heartbeat status prod-eu-prometheus`
-3. Turn the sweep schedule on. The installer prints the command.
+- *Prometheus:* add one route to Alertmanager. [Copy the example](docs/setup.md#prometheus-and-alertmanager).
+- *Anything else:* use the included command-line tool.
+  ```bash
+  heartbeat exec nightly-backup -- ./backup.sh    # signals only if the backup succeeds
+  ```
 
-Prefer to do it by hand in the UI? [Setup](docs/setup.md) has the manual steps.
-
-## The CLI
-
-`bin/heartbeat` is a small bash script, with curl as its only dependency, for anything that is not Prometheus.
+**3. Switch it on.** Check the signals are arriving, then enable the schedule:
 
 ```bash
-heartbeat ping nightly-backup                      # send one heartbeat
-heartbeat exec nightly-backup -- ./backup.sh       # ping only if the command succeeds
-heartbeat status nightly-backup                    # healthy or MISSED; exit code 1 when missed
-heartbeat check nightly-backup                     # run the check now instead of waiting
+bin/heartbeat status nightly-backup
+# nightly-backup: healthy (1 ping(s) inside 4n, last 2026-11-28T02:00:41Z)
 ```
 
-Details are in [docs/cli.md](docs/cli.md).
+Nothing alerts until you switch it on, so you can set up at your own pace. The full walkthrough, including doing it by hand in the UI, is in the [Setup guide](docs/setup.md).
 
-## Documentation
+## Guides
 
-| Page | For |
+| Guide | Read it when |
 | --- | --- |
-| [The jobs](docs/jobs.md) | Flow charts of how the jobs connect and what the check decides |
-| [Setup](docs/setup.md) | Installing, the Alertmanager route, manual import, choosing the window |
-| [CLI](docs/cli.md) | Sending heartbeats from cron jobs and scripts |
-| [Operations](docs/operations.md) | Adding and removing heartbeats, volume, credentials, troubleshooting |
-| [Verification](docs/verification.md) | What was tested, on which version, and what was not |
+| [Setup](docs/setup.md) | You are installing for the first time, or connecting Alertmanager |
+| [Command-line tool](docs/cli.md) | You want heartbeats from cron jobs, scripts or containers |
+| [Operations](docs/operations.md) | You are adding or removing heartbeats, or something is not behaving |
+| [The jobs](docs/jobs.md) | You want to see how it works inside, with flow charts |
+| [Verification](docs/verification.md) | You want to know exactly what has been tested |
 
-## Requirements and limits
+## Common questions
 
-- **Runbook Automation (commercial).** The check uses conditional steps, which are not in open source Rundeck. It runs on Runbook Automation SaaS with no runner and no local script execution, and on self-hosted. See [Verification](docs/verification.md).
-- **One PagerDuty service per Check job.** All heartbeats checked by one Check job alert into the same service. For per-team services, install into separate projects.
-- **Not the Opsgenie heartbeat API.** Existing Opsgenie pingers have to be repointed at a webhook; the URL and payload are different.
-- **Detection time** is the window (4 minutes by default) plus up to one minute for the next sweep.
+**Do we need a runner?**
+No. Every step runs server-side, on Runbook Automation SaaS or self-hosted.
 
-## Development
+**How quickly will we know?**
+By default about five minutes after the last heartbeat: a four-minute window, plus up to a minute for the next check. The window is adjustable per heartbeat, so a daily job can be given a day.
+
+**Will it create noise or use up our event allowance?**
+No. Healthy checks only read; they send no events. You pay two events per outage.
+
+**What does it need from PagerDuty?**
+A service to alert, that service's Events API v2 integration key, and an API key that can read incidents.
+
+**Does it need the commercial product?**
+Yes. It uses conditional steps, which are part of Runbook Automation and not open source Rundeck.
+
+**Can different teams get their own alerts?**
+Yes. All heartbeats in one project alert the same PagerDuty service, so give each team its own project.
+
+**Is it a drop-in for the Opsgenie heartbeat API?**
+It does the same job, but the address and format are different, so existing Opsgenie pingers need repointing at their new webhook URL.
+
+**What is running underneath?**
+Three small Runbook Automation jobs: one that records each heartbeat, one that checks a heartbeat and talks to PagerDuty, and one that runs the check for everything each minute. See [The jobs](docs/jobs.md).
+
+## For contributors
 
 ```bash
-make test    # offline tests: CLI against a mock server, installer rendering
-make lint    # shellcheck and YAML parse
+make test    # offline tests
+make lint    # shellcheck and YAML checks
 ```
 
 ## Licence

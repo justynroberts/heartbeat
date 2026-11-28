@@ -1,5 +1,7 @@
 # Operations
 
+Everyday tasks once heartbeats are running, and what to check when something looks wrong. If you are in a hurry, go straight to [Troubleshooting](#troubleshooting).
+
 ## Day to day
 
 | Task | How |

@@ -1,5 +1,15 @@
 # Setup
 
+This guide takes you from nothing to a working heartbeat alert. Allow about 15 minutes.
+
+1. [Gather what you need](#before-you-start)
+2. [Run the installer](#install-with-the-script)
+3. [Send heartbeats](#connect-the-pingers) from Prometheus or anything else
+4. [Check they arrive, then switch on](#confirm-then-switch-on)
+5. [Prove it works](#test-it) with a practice outage
+
+Nothing alerts until step 4, so it is safe to stop part-way.
+
 ## Before you start
 
 | You need | Used for | Minimum access |

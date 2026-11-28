@@ -1,5 +1,7 @@
 # The jobs
 
+You do not need this page to use heartbeat monitoring. It is here for when you want to see what is running in your project, or explain it to someone else.
+
 Three kinds of job do all the work. This page shows how they connect and what each one decides.
 
 ## How they connect
