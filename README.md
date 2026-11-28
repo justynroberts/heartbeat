@@ -2,7 +2,7 @@
 
 A dead man's switch for anything that can call a URL on a timer. Something pings every minute or so. If the pings stop, PagerDuty opens an incident. When they come back, the incident resolves itself.
 
-It is built from three Runbook Automation jobs and nothing else: no new service to host, no scripts, no database. If you are moving off Opsgenie heartbeats, this covers the same need.
+It is built from three Runbook Automation jobs and nothing else: no runner, no new service to host, no scripts, no database. If you are moving off Opsgenie heartbeats, this covers the same need.
 
 ## What you get
 
@@ -85,7 +85,7 @@ Details are in [docs/cli.md](docs/cli.md).
 
 ## Requirements and limits
 
-- **Runbook Automation (commercial).** The check uses conditional steps, which are not in open source Rundeck. Tested on self-hosted 6.3.0. Running it on SaaS with no runner has not been tested yet; see [Verification](docs/verification.md).
+- **Runbook Automation (commercial).** The check uses conditional steps, which are not in open source Rundeck. It runs on Runbook Automation SaaS with no runner and no local script execution, and on self-hosted. See [Verification](docs/verification.md).
 - **One PagerDuty service per Check job.** All heartbeats checked by one Check job alert into the same service. For per-team services, install into separate projects.
 - **Not the Opsgenie heartbeat API.** Existing Opsgenie pingers have to be repointed at a webhook; the URL and payload are different.
 - **Detection time** is the window (4 minutes by default) plus up to one minute for the next sweep.

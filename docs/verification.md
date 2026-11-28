@@ -28,6 +28,10 @@ End-to-end test run on 28 November 2026.
 
 The whole outage in rows 4 to 7 cost two PagerDuty events.
 
+## Runbook Automation SaaS
+
+The design depends on the HTTP and data steps running server-side. That is confirmed on Runbook Automation SaaS: the jobs run with no runner and no local script execution. The scenario table above is from the self-hosted run; the SaaS confirmation was made separately.
+
 ## What the test changed in the original design
 
 Five things in the first draft did not survive contact with a real instance.
@@ -40,7 +44,6 @@ Five things in the first draft did not survive contact with a real instance.
 
 ## Not tested
 
-- **Runbook Automation SaaS with no runner.** The design depends on HTTP and data steps running server-side. That held on self-hosted. Confirm it on a SaaS tenant before promising it.
 - **A real Alertmanager** sending the Watchdog. The route in the setup guide follows the Alertmanager documentation but was not exercised.
 - **PagerDuty EU endpoints.**
 - **Manual resolve while pings are missing.** Not run separately; it is the same state as row 4 (no pings, nothing open).
