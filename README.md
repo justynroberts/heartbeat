@@ -1,10 +1,8 @@
 # Heartbeat monitoring for PagerDuty
 
-Some failures don't announce themselves. A backup that never started doesn't throw an error. A Prometheus server that falls over can't tell you it has fallen over. You find out days later, usually from somebody else.
+Get a PagerDuty incident when a system that should be checking in goes quiet, and have that incident resolve on its own when the check-ins come back.
 
-A heartbeat turns the question round. Instead of waiting for a system to say "I'm broken", you have it say "I'm fine" every minute or so, and you get paged when it goes quiet. When it starts talking again, the incident closes on its own.
-
-This repo does that with PagerDuty Runbook Automation and nothing else. There's no runner to install and no extra service to host. We wrote it with teams leaving Opsgenie heartbeats in mind, but it suits anyone who has a Prometheus, or a cron job they'd hate to lose without noticing.
+Each system sends a heartbeat every minute or so: a Prometheus server, a nightly backup, any cron job you want to keep an eye on. This repo watches for those heartbeats using PagerDuty Runbook Automation and nothing else. There's no runner to install and no extra service to host. We wrote it with teams leaving Opsgenie heartbeats in mind, but it suits anyone with a Prometheus or a scheduled job to watch.
 
 ```mermaid
 flowchart LR
