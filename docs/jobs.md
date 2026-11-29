@@ -1,8 +1,8 @@
 # The jobs
 
-You do not need this page to use heartbeat monitoring. It is here for when you want to see what is running in your project, or explain it to someone else.
+You don't need to read this to use heartbeat monitoring. It's here for when you want to know what is actually running in your project, or need to explain it to someone.
 
-Three kinds of job do all the work. This page shows how they connect and what each one decides.
+There are three kinds of job. The two diagrams below show how they connect and what the check decides.
 
 ## How they connect
 
@@ -27,7 +27,7 @@ flowchart TD
     PDEV --> INC[Incident on your service]
 ```
 
-The ping path and the check path never call each other. The only thing they share is the ping job's execution history.
+The two halves never call each other. All they share is the ping job's execution history: one side writes to it by running, the other reads it.
 
 ## What Heartbeat Check decides
 
@@ -52,7 +52,7 @@ flowchart TD
     RESOLVE --> DONE
 ```
 
-Most runs end in one of the two "Nothing" boxes: two reads and no events.
+Nearly every run ends in one of the two "Nothing" boxes, having made two reads and sent no events.
 
 ## Job reference
 
@@ -62,7 +62,7 @@ Most runs end in one of the two "Nothing" boxes: two reads and no events.
 | `Heartbeat Check` | One | A job reference from the sweep, the CLI, or by hand | Two HTTP reads, then two conditional HTTP posts |
 | `Heartbeat Sweep` | One | Schedule, every minute | One job reference per heartbeat. A failure for one heartbeat does not stop the others |
 
-Why one ping job per heartbeat? The executions API can filter by job name but not by option value, so each heartbeat needs its own job to have its own history.
+Each heartbeat has its own ping job because the executions API can filter by job name but not by option value. Separate jobs are the only way to give each heartbeat its own history.
 
 ### Heartbeat Check options
 

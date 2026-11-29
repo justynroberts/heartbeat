@@ -1,56 +1,62 @@
 # Verification
 
-What has been proven to work, on what, and what has not been tried yet, so you can judge how much testing to do yourself.
+We ran this end to end against a real instance on 28 November 2026. This page says what was tested, what broke along the way, and what we haven't tried, so you can decide how much of your own testing to do.
 
-End-to-end test run on 28 November 2026.
+## The setup
 
-## Environment
+Runbook Automation 6.3.0 (build 20261022), self-hosted, reporting API v60. The jobs call API v46 paths.
 
-- Runbook Automation 6.3.0 (build 20261022), self-hosted, API v60. Requests used API v46 paths.
-- PagerDuty US service region, a temporary low-urgency service with an Events API v2 integration.
-- Three heartbeats: `prod-eu-prometheus`, `prod-us-prometheus`, `staging-prometheus`.
-- Pings were sent to the webhooks with curl and the CLI. No Alertmanager was in the loop.
+PagerDuty in the US region, with a temporary low-urgency service and an Events API v2 integration.
 
-## Results
+Three heartbeats: `prod-eu-prometheus`, `prod-us-prometheus` and `staging-prometheus`. Pings were sent to the webhooks with curl and with the command-line tool. There was no real Alertmanager involved.
 
-| # | Scenario | Expected | Result |
-| --- | --- | --- | --- |
-| 1 | Import all jobs | All import | Pass, after the fixes below |
-| 2 | Ping through the webhook | Ping job runs and succeeds | Pass |
-| 3 | Healthy: pings present, no incident | Two reads, no events | Pass |
-| 4 | Pings stop for longer than the window | One trigger | Pass, one incident |
-| 5 | Check again while the incident is open | No second event | Pass |
-| 6 | Incident acknowledged, pings still missing | No re-page | Pass |
-| 7 | Pings resume | Resolve | Pass, resolved by the next scheduled sweep |
-| 8 | Scheduled sweep, three heartbeats through job references | Each checked with keys from Key Storage | Pass |
-| 9 | Window units | `4n` is four minutes | Pass. `4n` returned 0 once the last ping was over four minutes old; `4m` still returned 2 |
-| 10 | Webhook authorization string | Raw header accepted | Pass. No header: 400. `Bearer <string>`: 401 |
-| 11 | Installer, run twice | Second run changes nothing | Pass |
-| 12 | CLI `ping`, `exec`, `status`, `check` | Work against the live instance | Pass |
+## What we ran
 
-The whole outage in rows 4 to 7 cost two PagerDuty events.
+| # | Scenario | Result |
+| --- | --- | --- |
+| 1 | Import all the jobs | Passed, once the fixes below were in |
+| 2 | Ping through a webhook | The ping job ran and succeeded |
+| 3 | Healthy: pings arriving, no incident | Two reads, no events sent |
+| 4 | Pings stop for longer than the window | One incident opened |
+| 5 | Check again while the incident is open | No second event |
+| 6 | Acknowledge the incident, pings still missing | Nobody re-paged |
+| 7 | Pings resume | Resolved by the next scheduled sweep |
+| 8 | Scheduled sweep across three heartbeats | Each checked, keys read from Key Storage |
+| 9 | Window units | `4n` returned nothing once the last ping was over four minutes old. `4m` still returned results |
+| 10 | Webhook authorization string | Raw header accepted. No header got a 400, `Bearer <string>` got a 401 |
+| 11 | Run the installer twice | The second run changed nothing |
+| 12 | `ping`, `exec`, `status` and `check` from the command line | All worked against the live instance |
+
+The outage in rows 4 to 7 used two PagerDuty events in total.
 
 ## Runbook Automation SaaS
 
-The design depends on the HTTP and data steps running server-side. That is confirmed on Runbook Automation SaaS: the jobs run with no runner and no local script execution. The scenario table above is from the self-hosted run; the SaaS confirmation was made separately.
+The whole design leans on HTTP and data steps running server-side. That has been confirmed on Runbook Automation SaaS, with no runner and no local script execution. It was confirmed separately from the run above, which was on self-hosted.
 
-## What the test changed in the original design
+## What broke
 
-Five things in the first draft did not survive contact with a real instance.
+The first version of these jobs was written from the documentation and had never been run. Five things in it were wrong.
 
-1. **Conditional steps would not import.** They were `nodeStep: true` with workflow HTTP steps inside. The parent and its sub-steps must be the same kind, so the conditionals are now `nodeStep: false`.
-2. **Secure options were empty.** With `valueExposed: false` a secure option is not expanded into step configuration, so the first API call went out with no token. The three key options are now `valueExposed: true`.
-3. **Healthy runs sent a resolve.** The JSON mapper names captured values after the keys in the filter and ignores the prefix, so both counts were captured as `data.total` and the second overwrote the first. The conditions then compared unresolved text. The counts are now captured as `data.recent_total` and `data.open_total`.
-4. **The debug step leaked credentials.** The variable dump printed secure option values in clear text at DEBUG level. It has been removed; the counts are logged at INFO anyway.
-5. **Alertmanager cannot use a webhook authorization string.** See row 10. The setup guide now says to rely on the URL token for Alertmanager.
+The conditional steps wouldn't import. They were marked `nodeStep: true` but contained workflow HTTP steps, and the two have to match. Both are `nodeStep: false` now.
 
-## Not tested
+The secure options came through empty. With `valueExposed: false`, a secure option isn't expanded into step configuration, so the first API call went out with no token. The three key options are now `valueExposed: true`.
 
-- **A real Alertmanager** sending the Watchdog. The route in the setup guide follows the Alertmanager documentation but was not exercised.
-- **PagerDuty EU endpoints.**
-- **Manual resolve while pings are missing.** Not run separately; it is the same state as row 4 (no pings, nothing open).
-- **Sustained volume**, for example ten heartbeats for a day, and execution clean-up under that load.
+Healthy runs sent a resolve event. This was the nasty one. The JSON mapper names captured values after the keys in its filter and ignores the prefix, so both counts were captured as `data.total` and the second overwrote the first. The conditions ended up comparing text that had never been filled in. The counts are now `data.recent_total` and `data.open_total`.
 
-## Repeating it
+The debug step leaked credentials. It dumped every variable at DEBUG level, including the secure options, in clear text. We removed it. The counts are logged at INFO anyway.
 
-The offline tests (`make test`) cover the CLI and the installer's rendering. For a live run, install into a scratch project with a throwaway PagerDuty service and walk through [Test it](setup.md#test-it).
+Alertmanager can't use a webhook authorization string (row 10). The setup guide now says to rely on the token in the URL.
+
+## Not tested yet
+
+A real Alertmanager sending the Watchdog. The route in the setup guide follows the Alertmanager documentation, but nothing exercised it.
+
+PagerDuty's EU endpoints.
+
+Resolving an incident by hand while pings are still missing. We didn't run it as its own case, though it puts the system in the same state as row 4.
+
+Sustained volume: ten heartbeats for a day, say, with execution clean-up running.
+
+## Doing it yourself
+
+`make test` covers the command-line tool and the installer's rendering without needing an instance. For a live run, install into a scratch project with a throwaway PagerDuty service and follow [Trying it out](setup.md#trying-it-out).

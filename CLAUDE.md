@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A heartbeat (dead man's switch) monitor built from three Runbook Automation jobs plus PagerDuty, with a bash CLI and an installer. The docs are customer-facing: plain language, no internal instance names, tokens or account details in anything committed.
+A heartbeat (dead man's switch) monitor built from three Runbook Automation jobs plus PagerDuty, with a bash CLI and an installer. The docs are customer-facing: plain language, no internal instance names, tokens or account details in anything committed. Write them the way a person on the team would explain it to a customer: ordinary paragraphs, contractions, "we" and "you", an honest aside where something caught us out. Avoid bold lead-ins on every bullet, FAQ-style bolded questions, and tables for things that read fine as a sentence. Tables stay for genuine lookups (troubleshooting, settings, test results).
 
 ## Commands
 
