@@ -140,6 +140,10 @@ To change it in the UI, open the Heartbeat Sweep job, edit the step for that hea
 
 To change the default for every heartbeat that doesn't have its own, edit the `recent_filter` option on the Heartbeat Check job.
 
+## Using Terraform
+
+If you manage Runbook Automation with Terraform, there's a [sample configuration](../examples/terraform/) that creates the same jobs, webhooks and keys as the installer, with the heartbeats and their windows as a map. It has been applied and destroyed against SaaS.
+
 ## Doing it by hand
 
 If you'd rather import through the UI, generate the job files first. This doesn't touch the API:

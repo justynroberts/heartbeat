@@ -1,0 +1,13 @@
+rundeck_url   = "https://your-instance.runbook.pagerduty.cloud"
+project       = "monitoring"
+webhook_user  = "your-login"
+webhook_roles = "admin"
+
+# Name => window. 4n is four minutes of silence.
+heartbeats = {
+  "prod-eu-prometheus" = "4n"
+  "staging-prometheus" = "4n"
+}
+
+# Leave false for the first apply. Set true once `heartbeat status <name>` says healthy.
+sweep_enabled = false

@@ -69,6 +69,7 @@ Once `heartbeat status nightly-backup` says healthy, turn the schedule on. The [
 | I want to... | Read |
 | --- | --- |
 | Install it and send the first heartbeat | [Setup](docs/setup.md) |
+| Set it up with Terraform instead of the script | [Terraform sample](examples/terraform/) |
 | Send heartbeats from Prometheus | [Prometheus and Alertmanager](docs/setup.md#prometheus-and-alertmanager) |
 | Send heartbeats from a cron job, script or container | [Command-line tool](docs/cli.md) |
 | Change how long it waits before alerting | [Choosing the window](docs/setup.md#choosing-the-window) |

@@ -52,6 +52,10 @@ All the executions in the project succeeded. The incident's own log shows one tr
 
 The acknowledge in row 7 was sent through the Events API, not clicked by a person in PagerDuty.
 
+### Terraform
+
+The [Terraform sample](../examples/terraform/) was applied to a second empty project on the same instance, with provider 1.5.0. A repeat plan showed no changes, an outage and recovery behaved as in rows 6 and 8, and `terraform destroy` left nothing behind.
+
 ### A real Prometheus and Alertmanager
 
 For the same run we put Prometheus 3.16.0 and Alertmanager 0.35.1 in front of one webhook, with a `Watchdog` rule and the route from [examples/alertmanager.yml](../examples/alertmanager.yml). Then we stopped Prometheus.

@@ -3,3 +3,10 @@ build/
 .env.*
 *.token
 .DS_Store
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+terraform.tfvars
