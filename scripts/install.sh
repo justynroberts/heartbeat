@@ -195,5 +195,5 @@ Installed ${#ENVS[@]} heartbeat(s) in project '$RD_PROJECT'. The sweep schedule 
 Next:
   1. Point each pinger (Alertmanager route or the heartbeat CLI) at its webhook URL.
   2. Confirm pings arrive:   RD_URL=$RD_URL RD_PROJECT=$RD_PROJECT bin/heartbeat status <name>
-  3. Turn the sweep on:      curl -X POST -H "X-Rundeck-Auth-Token: \$RD_TOKEN" $API/job/$SWEEP_ID/schedule/enable
+  3. Turn the sweep on:      curl -sS -X POST -H "X-Rundeck-Auth-Token: \$RD_TOKEN" $API/job/$SWEEP_ID/schedule/enable
 EOF
