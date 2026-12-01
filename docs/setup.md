@@ -1,6 +1,8 @@
+[PagerDuty Heartbeat Monitoring](../README.md) / Setup
+
 # Setup
 
-This takes you from nothing to a heartbeat that notifies someone. It's about fifteen minutes of work, and nothing can alert until the last step, so stopping halfway is fine.
+This takes you from nothing to a heartbeat that notifies someone through PagerDuty. It's about fifteen minutes of work, and nothing can alert until the last step, so stopping halfway is fine.
 
 ```mermaid
 flowchart LR

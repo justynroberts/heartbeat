@@ -8,27 +8,27 @@
 <text x="28" y="245" font-size="13" fill="#57606a" text-anchor="start" font-weight="400">PagerDuty</text>
 <line x1="140" y1="175" x2="880.0" y2="175" stroke="#d0d7de" stroke-width="2"/>
 <line x1="140" y1="240" x2="880.0" y2="240" stroke="#d0d7de" stroke-width="2"/>
-<rect x="140" y="99" width="84.4" height="22" rx="5" fill="#1a7f37"/>
+<rect x="140" y="99" width="84.4" height="22" rx="5" fill="#048A24"/>
 <text x="182.2" y="114.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="600"></text>
 <rect x="224.4" y="99" width="525.6" height="22" rx="5" fill="#57606a"/>
 <text x="487.2" y="114.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">stopped 11:51:02</text>
-<rect x="750.0" y="99" width="130.0" height="22" rx="5" fill="#1a7f37"/>
+<rect x="750.0" y="99" width="130.0" height="22" rx="5" fill="#048A24"/>
 <text x="815.0" y="114.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">back 11:58:20</text>
-<circle cx="195.6" cy="175" r="6" fill="#1a7f37"/>
-<circle cx="267.6" cy="175" r="6" fill="#1a7f37"/>
-<circle cx="339.6" cy="175" r="6" fill="#1a7f37"/>
-<circle cx="411.6" cy="175" r="6" fill="#1a7f37"/>
+<circle cx="195.6" cy="175" r="6" fill="#048A24"/>
+<circle cx="267.6" cy="175" r="6" fill="#048A24"/>
+<circle cx="339.6" cy="175" r="6" fill="#048A24"/>
+<circle cx="411.6" cy="175" r="6" fill="#048A24"/>
 <circle cx="483.59999999999997" cy="175" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
 <circle cx="555.5999999999999" cy="175" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
 <circle cx="627.5999999999999" cy="175" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
 <circle cx="699.5999999999999" cy="175" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
-<circle cx="764.4" cy="175" r="6" fill="#1a7f37"/>
-<circle cx="836.4" cy="175" r="6" fill="#1a7f37"/>
+<circle cx="764.4" cy="175" r="6" fill="#048A24"/>
+<circle cx="836.4" cy="175" r="6" fill="#048A24"/>
 <text x="411.6" y="203" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">last heartbeat 11:53:38</text>
 <rect x="727.2" y="229" width="72.0" height="22" rx="5" fill="#b23a30"/>
 <text x="763.2" y="244.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="600"></text>
 <text x="719.2" y="220" font-size="12" fill="#b23a30" text-anchor="end" font-weight="600">incident opens 11:58:01</text>
-<text x="807.2" y="220" font-size="12" fill="#1a7f37" text-anchor="start" font-weight="600">resolved 11:59:01</text>
+<text x="807.2" y="220" font-size="12" fill="#048A24" text-anchor="start" font-weight="600">resolved 11:59:01</text>
 <line x1="224.4" y1="149" x2="411.6" y2="149" stroke="#57606a" stroke-width="1.5"/>
 <line x1="224.4" y1="144" x2="224.4" y2="154" stroke="#57606a" stroke-width="1.5"/>
 <line x1="411.6" y1="144" x2="411.6" y2="154" stroke="#57606a" stroke-width="1.5"/>

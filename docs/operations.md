@@ -1,3 +1,5 @@
+[PagerDuty Heartbeat Monitoring](../README.md) / Operations
+
 # Operations
 
 This is the page for after it's installed: changing what's monitored, keeping the volume sensible, and working out what's wrong when it misbehaves. If something is broken right now, skip to [Troubleshooting](#troubleshooting).

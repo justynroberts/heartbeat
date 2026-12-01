@@ -1,6 +1,8 @@
+[PagerDuty Heartbeat Monitoring](../README.md) / The jobs
+
 # The jobs
 
-You don't need to read this to use heartbeat monitoring. It's here for when you want to know what is actually running in your project, or need to explain it to someone.
+You don't need to read this to use Heartbeat Monitoring. It's here for when you want to know what is actually running in your Runbook Automation project, or need to explain it to someone.
 
 There are three kinds of job. The two diagrams below show how they connect and what the check decides.
 

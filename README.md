@@ -1,10 +1,35 @@
-# Heartbeat monitoring for PagerDuty
+<p align="center">
+  <img src="docs/images/banner.png" alt="PagerDuty Heartbeat Monitoring, built on Runbook Automation" width="100%">
+</p>
 
-Get a PagerDuty incident when a system that should be checking in goes quiet, and have that incident resolve on its own when the check-ins come back.
+# PagerDuty Heartbeat Monitoring
+
+Heartbeat Monitoring tells you when a system that should be checking in has gone quiet. It opens a PagerDuty incident when the check-ins stop and resolves it when they come back.
+
+It's built on PagerDuty Runbook Automation and is part of the PagerDuty reliability platform: Runbook Automation watches for the heartbeats, and PagerDuty Incident Management notifies whoever is on call. There's no runner to install and nothing extra to host.
+
+If you're moving from Opsgenie heartbeats, start with [Migrating from Opsgenie](docs/migrating-from-opsgenie.md).
 
 ![Heartbeats arrive every minute, then stop. About five minutes later one PagerDuty incident opens. When heartbeats return, it resolves itself.](docs/images/outage-timeline.svg)
 
-Each system sends a heartbeat every minute or so: a Prometheus server, a nightly backup, any cron job you want to keep an eye on. This repo watches for those heartbeats using PagerDuty Runbook Automation and nothing else. There's no runner to install and no extra service to host. We wrote it with teams leaving Opsgenie heartbeats in mind, but it suits anyone with a Prometheus or a scheduled job to watch.
+## What it's for
+
+Most monitoring relies on the failing system to report its own failure. That doesn't work for the failures that produce no signal at all: a Prometheus server that has gone down and taken its alerts with it, a nightly backup that never started, a worker that hung without crashing.
+
+A heartbeat covers those. The system says "I'm alive" on a timer, and you hear about it when it stops saying so.
+
+## How it fits into PagerDuty
+
+```mermaid
+flowchart LR
+    A["<b>Your systems</b><br/>Prometheus, backups,<br/>cron jobs, workers"] -->|heartbeat| B["<b>Runbook Automation</b><br/>records each heartbeat and<br/>checks for silence every minute"]
+    B -->|only when something changes| C["<b>Incident Management</b><br/>one incident, routed to<br/>whoever is on call"]
+    B -.->|optional| D["<b>Automated response</b><br/>run a job to restart,<br/>re-run or diagnose"]
+```
+
+Everything runs inside your Runbook Automation project, SaaS or self-hosted, as three ordinary jobs you can open and read. The incident lands on a PagerDuty service you choose, so your existing escalation policies, schedules and notification rules apply without any changes.
+
+Because the check is a Runbook Automation job, a missed heartbeat doesn't have to stop at a notification. You can add a step that restarts the service, re-runs the job or gathers diagnostics for the responder. That step is yours to add; it isn't part of the default install.
 
 ## What you'll see
 
@@ -12,7 +37,7 @@ While things are healthy you won't notice it. It sends nothing to PagerDuty at a
 
 When a heartbeat stops, you get one incident called `Heartbeat missed: <name>`. Acknowledge it and it stays acknowledged, so nobody is notified a second time for the same outage. Once the heartbeat comes back, the incident resolves within a minute.
 
-If somebody resolves the incident by hand while the thing is still down, it reopens on the next check. That's deliberate. It stops a real outage being waved away.
+If somebody resolves the incident by hand while the system is still down, it reopens on the next check. That's deliberate. It stops a real outage being waved away.
 
 ## How quickly you're told
 
@@ -30,7 +55,7 @@ scripts/install.sh prod-eu-prometheus nightly-backup=26h
 
 [Choosing the window](docs/setup.md#choosing-the-window) explains how to pick a sensible value.
 
-## Set it up
+## Get started
 
 It takes about fifteen minutes, in three steps. Nothing can alert until the third, so it's safe to stop partway.
 
@@ -40,7 +65,7 @@ flowchart LR
     B --> C["<b>3. Switch on</b><br/>check they're arriving,<br/>then enable the schedule"]
 ```
 
-You need a Runbook Automation project and a PagerDuty service for the alerts to land on.
+You need a Runbook Automation project and a PagerDuty service for the incidents to land on.
 
 ```bash
 export RD_URL=https://your-instance.runbook.pagerduty.cloud
@@ -62,12 +87,13 @@ For Prometheus, that means one extra route in Alertmanager. There's an [example 
 heartbeat exec nightly-backup -- ./backup.sh    # sends a heartbeat only if the backup worked
 ```
 
-Once `heartbeat status nightly-backup` says healthy, turn the schedule on. The [setup guide](docs/setup.md) covers the whole thing, including doing it by hand in the UI if you'd rather not run a script.
+Once `heartbeat status nightly-backup` says healthy, turn the schedule on. The [setup guide](docs/setup.md) covers the whole thing. If you manage Runbook Automation with Terraform, there's a [Terraform sample](examples/terraform/) that does the same job.
 
 ## Find what you need
 
 | I want to... | Read |
 | --- | --- |
+| Move my heartbeats over from Opsgenie | [Migrating from Opsgenie](docs/migrating-from-opsgenie.md) |
 | Install it and send the first heartbeat | [Setup](docs/setup.md) |
 | Set it up with Terraform instead of the script | [Terraform sample](examples/terraform/) |
 | Send heartbeats from Prometheus | [Prometheus and Alertmanager](docs/setup.md#prometheus-and-alertmanager) |
@@ -88,9 +114,7 @@ Every heartbeat in a project alerts the same PagerDuty service. If teams want th
 
 It costs you two PagerDuty events per outage, however long the outage runs: one to open the incident and one to close it.
 
-It is not a drop-in for the Opsgenie heartbeat API. It does the same job, but the URL and payload are different, so existing pingers have to be pointed at their new webhook.
-
-## Working on this repo
+## Working on the code
 
 ```bash
 make test    # offline tests

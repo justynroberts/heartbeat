@@ -7,16 +7,16 @@
 <rect x="340" y="86" width="360" height="48" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
 <line x1="60" y1="110" x2="700" y2="110" stroke="#d0d7de" stroke-width="2"/>
 <circle cx="655" cy="110" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
-<circle cx="565" cy="110" r="6" fill="#1a7f37"/>
+<circle cx="565" cy="110" r="6" fill="#048A24"/>
 <circle cx="475" cy="110" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
-<circle cx="385" cy="110" r="6" fill="#1a7f37"/>
-<circle cx="295" cy="110" r="6" fill="#1a7f37"/>
-<circle cx="205" cy="110" r="6" fill="#1a7f37"/>
-<circle cx="115" cy="110" r="6" fill="#1a7f37"/>
+<circle cx="385" cy="110" r="6" fill="#048A24"/>
+<circle cx="295" cy="110" r="6" fill="#048A24"/>
+<circle cx="205" cy="110" r="6" fill="#048A24"/>
+<circle cx="115" cy="110" r="6" fill="#048A24"/>
 <line x1="700" y1="76" x2="700" y2="144" stroke="#1f2328" stroke-width="2"/>
 <text x="700" y="160" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">check runs</text>
 <text x="520.0" y="152" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">window: last 4 minutes</text>
-<rect x="730" y="94" width="170" height="32" rx="6" fill="#1a7f37"/>
+<rect x="730" y="94" width="170" height="32" rx="6" fill="#048A24"/>
 <text x="815" y="115" font-size="13" fill="#fff" text-anchor="middle" font-weight="600">healthy, nothing sent</text>
 <text x="28" y="205" font-size="14" fill="#1f2328" text-anchor="start" font-weight="600">Nothing has arrived for the whole window</text>
 <rect x="340" y="221" width="360" height="48" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
@@ -25,9 +25,9 @@
 <circle cx="565" cy="245" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
 <circle cx="475" cy="245" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
 <circle cx="385" cy="245" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
-<circle cx="295" cy="245" r="6" fill="#1a7f37"/>
-<circle cx="205" cy="245" r="6" fill="#1a7f37"/>
-<circle cx="115" cy="245" r="6" fill="#1a7f37"/>
+<circle cx="295" cy="245" r="6" fill="#048A24"/>
+<circle cx="205" cy="245" r="6" fill="#048A24"/>
+<circle cx="115" cy="245" r="6" fill="#048A24"/>
 <line x1="700" y1="211" x2="700" y2="279" stroke="#1f2328" stroke-width="2"/>
 <text x="700" y="295" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">check runs</text>
 <text x="520.0" y="287" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">window: last 4 minutes</text>

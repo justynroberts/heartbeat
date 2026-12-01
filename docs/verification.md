@@ -1,3 +1,5 @@
+[PagerDuty Heartbeat Monitoring](../README.md) / Verification
+
 # Verification
 
 We've run this end to end twice: on a self-hosted instance on 28 November 2026, and on Runbook Automation SaaS with a real Prometheus and Alertmanager on 1 December 2026. This page says what was tested, what broke along the way, and what we haven't tried, so you can decide how much of your own testing to do.

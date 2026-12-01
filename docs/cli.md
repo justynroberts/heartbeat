@@ -1,3 +1,5 @@
+[PagerDuty Heartbeat Monitoring](../README.md) / Command-line tool
+
 # The heartbeat command-line tool
 
 Prometheus can send its own heartbeats through Alertmanager. Most other things can't, which is what this is for: backups, cron jobs, data syncs, containers. It's one bash script, `bin/heartbeat`, and all it needs is curl.

@@ -1,6 +1,8 @@
+[PagerDuty Heartbeat Monitoring](../../README.md) / Terraform sample
+
 # Terraform sample
 
-This sets up heartbeat monitoring with Terraform instead of `scripts/install.sh`. It creates the same things: the three Key Storage entries, a ping job and a webhook for each heartbeat, the check job, and the sweep that runs every minute. Use one method or the other in a project, not both, or they'll overwrite each other's jobs.
+This sets up PagerDuty Heartbeat Monitoring with Terraform instead of `scripts/install.sh`. It creates the same things: the three Key Storage entries, a ping job and a webhook for each heartbeat, the check job, and the sweep that runs every minute. Use one method or the other in a project, not both, or they'll overwrite each other's jobs.
 
 The sample ships with two heartbeats on a four-minute window, which means an incident opens after four minutes of silence, give or take the minute between checks.
 
