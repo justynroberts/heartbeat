@@ -114,11 +114,4 @@ Every heartbeat in a project alerts the same PagerDuty service. If teams want th
 
 It costs you two PagerDuty events per outage, however long the outage runs: one to open the incident and one to close it.
 
-## Working on the code
-
-```bash
-make test    # offline tests
-make lint    # shellcheck and YAML checks
-```
-
 MIT licensed. See [LICENSE](LICENSE).

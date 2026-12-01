@@ -109,4 +109,4 @@ Acknowledging from the PagerDuty app. Both runs acknowledged through an API.
 
 ## Doing it yourself
 
-`make test` covers the command-line tool and the installer's rendering without needing an instance. For a live run, install into a scratch project with a throwaway PagerDuty service and follow [Try it out](setup.md#4-try-it-out).
+For a live run of your own, install into a scratch project with a throwaway PagerDuty service and follow [Try it out](setup.md#4-try-it-out).

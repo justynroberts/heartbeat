@@ -10,3 +10,6 @@ build/
 *.tfstate
 *.tfstate.*
 terraform.tfvars
+
+# Local working notes, not part of the customer repo
+CLAUDE.md
