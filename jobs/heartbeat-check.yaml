@@ -1,5 +1,6 @@
 - defaultTab: output
   description: |-
+  
     **Checks one Prometheus heartbeat using only HTTP calls. Triggers a PagerDuty alert when pings stop and resolves it when they resume. No runner, no scripts, no local state.**
 
     ## What it does
