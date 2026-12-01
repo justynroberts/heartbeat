@@ -17,7 +17,8 @@
     ## Notes
     - To add an environment: duplicate a Heartbeat Ping job and webhook, add the Alertmanager route, then copy one step below and change the -heartbeat value
     - To remove one: delete its step, then its ping job
-    - Cost: each minute runs 1 sweep + N checks + N pings, so 10 environments is about 30k executions a day. Run the schedule every 2 minutes, or raise the Alertmanager repeat interval, if that matters
+    - Cost: each minute adds 1 sweep execution plus 1 ping execution per environment (the checks run inside the sweep), so 10 environments is about 16k executions a day. Run the schedule every 2 minutes, or slow the pings, if that matters
+    - To give one environment a longer window, add -recent_filter to its step, for example -heartbeat nightly-backup -recent_filter 26h
     - Overlapping runs are blocked so a slow API cannot stack up checks
   executionEnabled: true
   group: Monitoring/Heartbeats

@@ -38,7 +38,15 @@ The command you'll probably use most is `exec`:
 heartbeat exec nightly-backup -- /opt/backup/run.sh --full
 ```
 
-It runs your command and sends a heartbeat only if the command exits 0. A failed backup sends nothing, the heartbeat goes quiet, and you get paged.
+It runs your command and sends a heartbeat only if the command exits 0. A failed backup sends nothing, the heartbeat goes quiet, and you get notified.
+
+```mermaid
+flowchart LR
+    A[heartbeat exec<br/>runs your command] --> B{Did it<br/>succeed?}
+    B -->|Yes| C[Heartbeat sent]
+    B -->|No| D[Nothing sent]
+    D --> E[Window passes,<br/>PagerDuty incident opens]
+```
 
 The exit code is always your command's own. Wrapping a job never changes whether cron sees it as failed. If the job works but the ping can't be sent, you get a warning on stderr and exit 0, because the backup did succeed.
 
@@ -48,7 +56,7 @@ In a crontab:
 0 2 * * *  heartbeat exec nightly-backup -- /opt/backup/run.sh
 ```
 
-A daily job needs a much longer window than the default four minutes. See [Choosing the window](setup.md#choosing-the-window).
+A daily job needs a much longer window than the default four minutes. Install it as `nightly-backup=26h`, and see [Choosing the window](setup.md#choosing-the-window) for other intervals.
 
 ## Checking
 

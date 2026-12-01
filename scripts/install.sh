@@ -6,11 +6,15 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  scripts/install.sh [--render-only <dir>] <heartbeat-name> [<heartbeat-name> ...]
+  scripts/install.sh [--render-only <dir>] <name>[=<window>] [<name>[=<window>] ...]
 
 Example:
   RD_URL=https://acme.runbook.pagerduty.cloud RD_TOKEN=... RD_PROJECT=monitoring \
-    scripts/install.sh prod-eu-prometheus prod-us-prometheus staging-prometheus
+    scripts/install.sh prod-eu-prometheus staging-prometheus nightly-backup=26h
+
+A heartbeat alerts when nothing has arrived for its window. The default is 4n (four
+minutes). Give a name its own with <name>=<window>: a number and a unit, where
+n = minutes, h = hours, d = days, w = weeks. "m" means months and is rejected.
 
 Required environment:
   RD_URL       Runbook Automation base URL, no trailing slash
@@ -38,13 +42,20 @@ die() { echo "install: $*" >&2; exit 1; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RENDER_ONLY=""
 ENVS=()
+WINDOWS=()
 while (( $# )); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --render-only) RENDER_ONLY="${2:-}"; [[ -n "$RENDER_ONLY" ]] || die "--render-only needs a directory"; shift 2 ;;
     -*) die "unknown option $1" ;;
-    *) [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || die "invalid heartbeat name: $1"
-       ENVS+=("$1"); shift ;;
+    *) name="${1%%=*}"; window=""
+       [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]] || die "invalid heartbeat name: $name"
+       if [[ "$1" == *=* ]]; then
+         window="${1#*=}"
+         [[ "$window" =~ ^[1-9][0-9]*[m]$ ]] && die "window '$window' for $name means months. Use n for minutes, for example ${window%m}n"
+         [[ "$window" =~ ^[1-9][0-9]*[nhdw]$ ]] || die "invalid window '$window' for $name. Use a number and a unit: n = minutes, h = hours, d = days, w = weeks"
+       fi
+       ENVS+=("$name"); WINDOWS+=("$window"); shift ;;
   esac
 done
 (( ${#ENVS[@]} )) || { usage >&2; exit 1; }
@@ -65,7 +76,12 @@ done
 {
   awk '{print} /^    commands:/{exit}' "$ROOT/jobs/heartbeat-sweep.yaml"
   step=$(awk '/^    commands:/{f=1;next} f && /^      - description:/{n++} f && n==1{print}' "$ROOT/jobs/heartbeat-sweep.yaml")
-  for e in "${ENVS[@]}"; do printf '%s\n' "${step//prod-eu-prometheus/$e}"; done
+  q="'"
+  for i in "${!ENVS[@]}"; do
+    e="${ENVS[$i]}"; w="${WINDOWS[$i]}"; s="${step//prod-eu-prometheus/$e}"
+    [[ -n "$w" ]] && s="${s/-heartbeat $e$q/-heartbeat $e -recent_filter $w$q}"
+    printf '%s\n' "$s"
+  done
   awk '/^    keepgoing:/{f=1} f{print}' "$ROOT/jobs/heartbeat-sweep.yaml"
 } > "$OUT/heartbeat-sweep.yaml"
 

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" width="920" height="300" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
+<title id="t">What an outage looks like</title>
+<desc id="d">Heartbeats arrive every minute. They stop. About five minutes after the last one a PagerDuty incident opens. When heartbeats return the incident resolves within a minute.</desc>
+<rect x="0.5" y="0.5" width="919" height="299" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="28" y="36" font-size="16" fill="#1f2328" text-anchor="start" font-weight="600">What an outage looks like</text>
+<text x="28" y="125" font-size="13" fill="#57606a" text-anchor="start" font-weight="400">Heartbeats</text>
+<text x="28" y="210" font-size="13" fill="#57606a" text-anchor="start" font-weight="400">PagerDuty</text>
+<line x1="130" y1="120" x2="890" y2="120" stroke="#d0d7de" stroke-width="2"/>
+<line x1="130" y1="205" x2="890" y2="205" stroke="#d0d7de" stroke-width="2"/>
+<circle cx="150" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="185" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="220" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="255" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="290" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="325" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="360" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="395" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="430" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="465" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="500" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="535" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="570" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="605" cy="120" r="5.5" fill="#fff" stroke="#57606a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<circle cx="640" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="675" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="710" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="745" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="780" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="815" cy="120" r="6" fill="#1a7f37"/>
+<circle cx="850" cy="120" r="6" fill="#1a7f37"/>
+<line x1="360" y1="86" x2="535" y2="86" stroke="#57606a" stroke-width="1.5"/>
+<line x1="360" y1="81" x2="360" y2="91" stroke="#57606a" stroke-width="1.5"/>
+<line x1="535" y1="81" x2="535" y2="91" stroke="#57606a" stroke-width="1.5"/>
+<text x="447.5" y="77" font-size="13" fill="#1f2328" text-anchor="middle" font-weight="600">about 5 minutes</text>
+<text x="360" y="150" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">last heartbeat</text>
+<text x="640" y="100" font-size="12" fill="#57606a" text-anchor="middle" font-weight="400">heartbeats return</text>
+<line x1="535" y1="91" x2="535" y2="191" stroke="#b23a30" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="675" y1="128" x2="675" y2="191" stroke="#1a7f37" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="535" y="194" width="140" height="22" rx="5" fill="#b23a30"/>
+<text x="605.0" y="209.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">one incident, open</text>
+<text x="150" y="190" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">nothing sent while healthy</text>
+<text x="690" y="190" font-size="12" fill="#57606a" text-anchor="start" font-weight="400">resolved, nothing sent</text>
+<text x="535" y="243" font-size="12" fill="#b23a30" text-anchor="middle" font-weight="600">incident opens</text>
+<text x="675" y="243" font-size="12" fill="#1a7f37" text-anchor="middle" font-weight="600">resolves itself</text>
+<text x="28" y="278" font-size="13" fill="#1f2328" text-anchor="start" font-weight="400">An outage of any length sends two events to PagerDuty: one to open the incident, one to close it.</text>
+</svg>

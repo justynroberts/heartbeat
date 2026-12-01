@@ -27,6 +27,8 @@ flowchart TD
     PDEV --> INC[Incident on your service]
 ```
 
+The checks run inside the sweep's own execution, one after another, so in the activity list you'll see one Heartbeat Sweep a minute, not a separate entry per check.
+
 The two halves never call each other. All they share is the ping job's execution history: one side writes to it by running, the other reads it.
 
 ## What Heartbeat Check decides
@@ -75,4 +77,4 @@ Each heartbeat has its own ping job because the executions API can filter by job
 | `pd_api_url`, `events_url` | US endpoints | Change for a PagerDuty EU service region |
 | `rba_token`, `pd_api_key`, `routing_key` | from Key Storage | Never typed in |
 
-The sweep passes only `heartbeat`. To override anything else for one heartbeat, add it to that heartbeat's step, for example `-heartbeat staging-prometheus -severity warning`.
+The sweep passes `heartbeat`, plus `recent_filter` for any heartbeat installed with its own window (`name=26h`). To override anything else for one heartbeat, add it to that heartbeat's step, for example `-heartbeat staging-prometheus -severity warning`.

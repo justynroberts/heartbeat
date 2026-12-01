@@ -60,6 +60,12 @@ t "render: one ping job per name"        0 "2"  grep -c "^  name: 'heartbeat-pin
 t "render: one sweep step per name"      0 "2"  grep -c "args: '-heartbeat " "$TMP/out/heartbeat-sweep.yaml"
 t "render: no example names left"        1 ""   grep -r "prod-eu-prometheus" "$TMP/out/heartbeat-ping-jobs.yaml" "$TMP/out/heartbeat-sweep.yaml"
 t "render: rejects bad names"            1 "invalid heartbeat name" "$ROOT/scripts/install.sh" --render-only "$TMP/x" 'a b'
+"$ROOT/scripts/install.sh" --render-only "$TMP/win" one two=26h >/dev/null
+t "render: default window adds no option"  0 "1"  grep -c "args: '-heartbeat one'" "$TMP/win/heartbeat-sweep.yaml"
+t "render: per-heartbeat window"           0 "1"  grep -c "args: '-heartbeat two -recent_filter 26h'" "$TMP/win/heartbeat-sweep.yaml"
+t "render: window stays out of job names"  0 "1"  grep -c "^  name: 'heartbeat-ping-two'" "$TMP/win/heartbeat-ping-jobs.yaml"
+t "render: rejects months as a window"     1 "means months" "$ROOT/scripts/install.sh" --render-only "$TMP/x" 'a=4m'
+t "render: rejects a malformed window"     1 "invalid window" "$ROOT/scripts/install.sh" --render-only "$TMP/x" 'a=soon'
 
 echo
 echo "$pass passed, $fail failed"

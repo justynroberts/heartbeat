@@ -4,17 +4,17 @@ This is the page for after it's installed: changing what's monitored, keeping th
 
 ## Adding and removing heartbeats
 
-To add one, run `scripts/install.sh` again with the full list of names, including the new one, and point the new pinger at the URL it prints. The installer always leaves the sweep switched off, so remember to switch it back on.
+To add one, run `scripts/install.sh` again with the full list of names, including the new one, and point the new pinger at the URL it prints. Keep any `name=window` settings in the list, because the installer rebuilds the sweep from what you give it. It always leaves the sweep switched off, so remember to switch it back on.
 
-To remove one, take its step out of the Heartbeat Sweep job first, then delete its ping job and webhook. Do it in that order. If the ping job goes first, the sweep sees a heartbeat with no pings and pages someone. If an incident is still open for it, resolve that by hand.
+To remove one, take its step out of the Heartbeat Sweep job first, then delete its ping job and webhook. Do it in that order. If the ping job goes first, the sweep sees a heartbeat with no pings and opens an incident. If an incident is still open for it, resolve that by hand.
 
 ## Tuning one heartbeat
 
-The sweep only passes the heartbeat's name to the check. Anything else you want different goes on that heartbeat's step in the sweep.
+To change how long one heartbeat can be silent, put the window on the installer command line, for example `scripts/install.sh prod-eu-prometheus nightly-sync=15n`. [Choosing the window](setup.md#choosing-the-window) explains how to size it.
 
-For a quieter severity on non-production: `-heartbeat staging-prometheus -severity warning`.
+Anything else you want different goes on that heartbeat's step in the Heartbeat Sweep job. For a quieter severity on non-production, edit the step's arguments to `-heartbeat staging-prometheus -severity warning`.
 
-For a longer window: `-heartbeat nightly-sync -recent_filter 15n`. [Choosing the window](setup.md#choosing-the-window) explains how to size it.
+The installer regenerates the sweep's steps each time it runs, so a hand edit like that severity has to be put back after a re-install.
 
 ## Planned maintenance
 
@@ -26,11 +26,11 @@ One Check job sends everything to one PagerDuty service. If teams want their own
 
 ## Volume
 
-Every minute there's one sweep run, one check per heartbeat and one ping per heartbeat. With ten heartbeats that's about 30,000 executions a day, which is a lot to have cluttering a project you also use for real work.
+Every minute there's one sweep execution and one ping execution per heartbeat. The checks run inside the sweep and don't show up as executions of their own. With ten heartbeats that's about 16,000 executions a day, which is a lot to have cluttering a project you also use for real work.
 
 So give it its own project and turn on execution history clean-up there (Project Settings, Edit Configuration, Execution History Clean). A day or two of history is plenty, since the check only ever looks at the last few minutes.
 
-If that's still too much, run the sweep every two minutes or raise the Alertmanager `repeat_interval`, and widen the window to match.
+If that's still too much, run the sweep every two minutes or slow the heartbeats down, and widen the window to match.
 
 ## Who watches the watcher
 
@@ -50,12 +50,16 @@ Webhook URLs contain their own token. If one leaks, regenerate the webhook.
 
 ## Troubleshooting
 
-To see what a check decided, open its execution. At INFO it logs the two numbers it read, then the PagerDuty response if it sent anything:
+To see what a check decided, open the Heartbeat Sweep execution for that minute. Each heartbeat's check prints the two API responses it read, and after each one the number it took from it:
 
 ```
 {"recent_total":"0"}
 {"open_total":"0"}
 ```
+
+`recent_total` is how many heartbeats arrived inside the window. `open_total` is whether an incident is already open. If the check sent anything to PagerDuty, the response follows, ending in `"status": "success"`.
+
+You'll also see two yellow warnings on every healthy check, `Step [3] did not run` and `Step [4] did not run`. Those are the trigger and resolve steps being skipped because there was nothing to send. They're normal.
 
 | What you see | Usual cause | What to do |
 | --- | --- | --- |
@@ -64,7 +68,10 @@ To see what a check decided, open its execution. At INFO it logs the two numbers
 | The trigger step gets a 400 | Wrong routing key, or a US key sent to the EU endpoint | Replace `pd-routing-key` and check `events_url` |
 | Every heartbeat alerts at once | The sweep was switched on before pings were flowing, or the pingers can't reach Runbook Automation | Run `heartbeat status <name>` for each, then fix the path |
 | A heartbeat never alerts | The window says `m` (months) where it should say `n` (minutes) | Use `4n` |
+| A window you set by hand has gone back to the default | The installer was re-run and rebuilt the sweep | Put the window on the installer command line, `name=26h` |
+| Prometheus died and the incident took seven minutes, not five | Alertmanager keeps sending for a few minutes after Prometheus stops | Expected. See the [measured timeline](verification.md#a-real-prometheus-and-alertmanager) |
 | A heartbeat alerts even though pings arrive | The ping job was renamed, so the check can't find it | It must be called exactly `heartbeat-ping-<name>` |
+| Alertmanager heartbeats arrive every two minutes | `repeat_interval` is the same as `group_interval` | Set `repeat_interval: 30s`. See [Setup](setup.md#prometheus-and-alertmanager) |
 | Alertmanager gets a 401 from the webhook | The webhook has an authorization string | Remove it. See [Setup](setup.md#prometheus-and-alertmanager) |
 | A webhook returns 400, `Limit of running executions` | Two pings within about a second | Nothing. The first one counted |
 | Import fails with `substeps must all be workflow steps` | A conditional step has been edited to `nodeStep: true` | The conditional and the HTTP steps inside it must both be `nodeStep: false` |

@@ -7,10 +7,12 @@ route:
     - receiver: pd-heartbeat
       matchers:
         - alertname = "Watchdog"
-      # Alertmanager only re-sends on group_interval ticks, so keep these two equal.
+      # Alertmanager re-sends on a group_interval tick once repeat_interval has passed.
+      # Keep repeat_interval shorter than group_interval: with both at 1m we measured
+      # one heartbeat every two minutes, not one.
       group_wait: 0s
       group_interval: 1m
-      repeat_interval: 1m
+      repeat_interval: 30s
 
 receivers:
   - name: default

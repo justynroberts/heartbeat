@@ -20,6 +20,7 @@ There is no single-test runner. Each case is one `t ...` line in `tests/run.sh`;
 ## How the pieces fit
 
 - `jobs/heartbeat-ping-jobs.yaml` and `jobs/heartbeat-sweep.yaml` are working examples for three names **and** the templates the installer renders from. `scripts/install.sh` takes the first ping job and the first sweep step and substitutes the literal `prod-eu-prometheus`. Keep that name in the first entry of both files, and keep the sweep's `commands:` / `keepgoing:` lines at their current indentation, or rendering breaks. `make test` catches this.
+- A heartbeat argument can carry its own window, `name=26h`; the installer appends `-recent_filter 26h` to that sweep step's `args:` and rejects `m` (months). Each run regenerates the sweep's steps, so hand edits to them are lost.
 - `jobs/heartbeat-check.yaml` is the logic. The installer rewrites four literals in it with sed: the `CHANGE-ME` base URL, `keys/project/heartbeat/`, and the two PagerDuty URL defaults. Changing those strings means changing the installer.
 - The check finds ping history by job name (`heartbeat-ping-<name>`) through the executions API; PagerDuty holds the alert state under dedup key `heartbeat-<name>`. Nothing else stores state.
 - `bin/heartbeat` parses JSON with sed/grep after stripping whitespace, deliberately, to stay bash-and-curl only. Do not add jq or python to it.
@@ -35,6 +36,8 @@ These all imported or ran wrongly at first on Runbook Automation 6.3.0. Do not r
 - No `log-data-step`: at DEBUG it prints secure option values.
 - `recentFilter` minutes are `n`; `m` is months.
 - Webhook authorization strings are matched against the whole `Authorization` header, and can only be enabled by updating an existing webhook (create ignores `useAuth`).
+- In Alertmanager, `repeat_interval` must be shorter than `group_interval`. Equal values (1m/1m) measured one ping every two minutes; 30s/1m gives one a minute.
+- Checks run inside the sweep's execution as job references, so volume is one sweep plus one ping per heartbeat per minute.
 - A second ping within about a second gets HTTP 400 `Limit of running executions`; the CLI treats that as success.
 
 ## Live testing
