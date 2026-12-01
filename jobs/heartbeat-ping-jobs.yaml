@@ -1,5 +1,6 @@
 - defaultTab: output
   description: |-
+  
     **Heartbeat for prod-eu-prometheus. Each successful execution of this job is one ping from Alertmanager.**
 
     ## What it does
