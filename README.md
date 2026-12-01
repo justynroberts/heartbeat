@@ -114,4 +114,8 @@ Every heartbeat in a project alerts the same PagerDuty service. If teams want th
 
 It costs you two PagerDuty events per outage, however long the outage runs: one to open the incident and one to close it.
 
-MIT licensed. See [LICENSE](LICENSE).
+## Support and licence
+
+This is provided as is, under the [MIT licence](LICENSE), with no warranty of any kind. It is not an officially supported PagerDuty product: it isn't covered by PagerDuty Support, by any service level agreement, or by your PagerDuty contract.
+
+Nothing here grants or implies any rights to PagerDuty products, services or trademarks beyond what the licence itself says. You need your own PagerDuty and Runbook Automation subscriptions to use it.
